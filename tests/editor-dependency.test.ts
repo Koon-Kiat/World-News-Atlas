@@ -11,7 +11,11 @@ const bundle = readFileSync(new URL("../node_modules/vite/dist/node/chunks/node.
 function bundledHelper(name: string, platform = "win32") {
   const start = bundle.indexOf(`var ${name} =`);
   expect(start).toBeGreaterThan(0);
-  const source = bundle.slice(start, bundle.indexOf("//#endregion", start));
+  // End at the wrapper's own closing: Vite does not always ship region comments.
+  const close = "\n}));";
+  const end = bundle.indexOf(close, start);
+  expect(end).toBeGreaterThan(start);
+  const source = bundle.slice(start, end + close.length);
   const paths = platform === "linux" ? { ...path.posix, resolve: (file: string) => path.posix.resolve("/mnt/c/project", file), relative: (_from: string, to: string) => path.posix.relative("/mnt/c/project", to) } : path.win32;
   return runInNewContext(`${source}; ${name}()`, {
     process: { platform, env: {} },
